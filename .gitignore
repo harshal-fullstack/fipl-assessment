@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .venv/
 index/
+data/index/
+*.tmp.jsonl
+

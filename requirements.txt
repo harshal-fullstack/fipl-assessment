@@ -1,0 +1,9 @@
+numpy>=1.26.0
+scikit-learn>=1.4.0
+python-dotenv>=1.0.0
+
+# Optional extras (only needed if enabling LLM refinement or MCP server):
+# google-genai>=1.0.0
+# groq>=0.11.0
+# openai>=1.40.0
+# mcp>=1.0.0
