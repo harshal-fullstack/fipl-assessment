@@ -11,7 +11,7 @@ from typing import Any
 from .classifier import run_decisions
 from .composer import compose_prediction_content
 from .config import Settings, get_settings
-from .llm import maybe_refine_solution
+from .llm import LLMUsage, analyze_with_llm
 from .retrieval import HybridRetriever
 from .safety import sanitize_public_text, sanitize_ticket_input
 
@@ -71,28 +71,33 @@ class TicketAssistant:
                 top_k_module_chunks=self.settings.top_k_module_chunks,
             )
 
-            decisions = run_decisions(
+            llm_result = analyze_with_llm(
+                settings=self.settings,
                 subject=san.clean_subject,
                 description=san.clean_description,
                 attachments_text=san.clean_attachments,
                 portal_module=ticket.get("module"),
                 retrieval=retrieval,
-            )
-
-            solution, tech_solution, citations, similar_ids, confidence = compose_prediction_content(
-                decisions=decisions,
-                retrieval=retrieval,
                 valid_source_ids=self.retriever.valid_source_ids,
-                min_citation_score=self.settings.min_citation_score,
             )
 
-            solution, usage = maybe_refine_solution(
-                settings=self.settings,
-                ticket_text=san.combined_text,
-                solution=solution,
-                citations=citations,
-                requires_technical_team=decisions.requires_technical_team,
-            )
+            if llm_result is not None:
+                decisions, solution, tech_solution, citations, similar_ids, confidence, usage = llm_result
+            else:
+                decisions = run_decisions(
+                    subject=san.clean_subject,
+                    description=san.clean_description,
+                    attachments_text=san.clean_attachments,
+                    portal_module=ticket.get("module"),
+                    retrieval=retrieval,
+                )
+                solution, tech_solution, citations, similar_ids, confidence = compose_prediction_content(
+                    decisions=decisions,
+                    retrieval=retrieval,
+                    valid_source_ids=self.retriever.valid_source_ids,
+                    min_citation_score=self.settings.min_citation_score,
+                )
+                usage = LLMUsage(model="deterministic-hybrid-v1")
 
             # Final invariant checks: never leak technical terms into public fields
             if isinstance(solution, dict):

@@ -59,7 +59,7 @@ def get_settings() -> Settings:
     ).strip()
 
     default_model = {
-        "gemini": "gemini-2.0-flash",
+        "gemini": "gemini-3.5-flash-lite",
         "groq": "llama-3.1-8b-instant",
         "openai": "gpt-4o-mini",
     }.get(provider, "deterministic-hybrid-v1")
